@@ -57,7 +57,7 @@ class Logger;
 //   notify module, then asks the channel's mode in the same statement and
 //   finds nothing once the channel is `single`.
 //
-// Path `single` (T1103, E4 of T996) — a row of notify.queue, handed to one
+// Path `single` — a row of notify.queue, handed to one
 // ReportServer:
 //   heartbeat()  → until the channel is read `single`: notify.channel_policy;
 //                  then a NotifySubscriber of `report` for the life of the
@@ -65,8 +65,8 @@ class Logger;
 //   a row        → waits here while max_in_flight reports are out; then
 //                  get_report_ready: `progress` → the build; `canceled` →
 //                  `abort`; anything else — confirmed, nothing to do
-//   the build    → notify.hold (the row first: no deadlock with the sweep,
-//                  T1147), statement limits below the lease,
+//   the build    → notify.hold (the row first: no deadlock with the sweep),
+//                  statement limits below the lease,
 //                  execute_report_ready and notify.ack in one transaction: a build longer than the lease
 //                  fails as an error, never rolled back unseen by the ack of a
 //                  token that is not current any more
@@ -75,11 +75,11 @@ class Logger;
 //                  hold and the ack
 //   no poll      → a lost wake-up is the subscriber's sweep's to repeat. A
 //                  cancel reaches a build here only when it ends (complete()
-//                  gives no query id to cancel by — T1148): the routines'
+//                  gives no query id to cancel by): the routines'
 //                  `complete` is refused in `canceled`, and the report is
 //                  aborted
 //
-// The stop (the owner's В4 — finish what is started): on_stopping takes
+// The stop (finish what is started): on_stopping takes
 // nothing new and gives back what is not being built yet; a build sent with
 // its ack is the pool's to wait for.
 //
@@ -190,9 +190,8 @@ private:
     std::string body_limits() const;
     std::string action_sql(const std::string& id, std::string_view action) const;
 
-    /// The report and the scope a row names. The payload's format waits for a
-    /// decision (T1147: no session code in notify.queue); this is the one place
-    /// that reads it.
+    /// The report and the scope a row names. The payload's format may
+    /// change; this is the one place that reads it.
     static std::optional<Pending> parse_payload(std::string_view payload);
 
     std::string node_;

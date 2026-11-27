@@ -30,7 +30,7 @@ constexpr auto lease_floor = std::chrono::seconds(10);
 // first, under its token, so the locks go "row, then the object" — the order
 // of notify.sweep, which closes the row and then calls the producer on the
 // object. "Object, then row" (the ack libapostol appends last) deadlocks with
-// it at the end of the lease (T1147). The hold is in the batch of the outcome
+// it at the end of the lease. The hold is in the batch of the outcome
 // and its ack — one transaction —, or the lock is gone before the outcome.
 // A stale token is NT409 here, before anything is written.
 std::string held(const db_platform::NotifyRow& row, std::string sql)
@@ -159,7 +159,7 @@ void ReportServer::heartbeat(std::chrono::system_clock::time_point now)
 
 // --- on_stopping / busy / on_stop -------------------------------------------
 //
-// Finish what is started (the owner's В4): nothing new is taken — the
+// Finish what is started: nothing new is taken — the
 // heartbeat is not called from here on —, and on the path single a report
 // not being built yet goes back to the queue for another copy. A build is one
 // statement with its ack, the pool's to wait for.
@@ -687,7 +687,7 @@ void ReportServer::on_row(const db_platform::NotifyRow& row)
         return;
     }
 
-    // Not logged: the payload may carry a session code (D.DEV.02).
+    // Not logged: the payload may carry a session code.
     const auto pending = parse_payload(row.payload);
     if (!pending) {
         logger_->error("ReportServer: row {} of report names no report — confirmed, nothing to build", row.id);
@@ -988,7 +988,7 @@ bool ReportServer::single(const std::string& id) const
 // ("canceling statement due to statement timeout"), the report fails. The
 // whole transaction below 9/10 where the server has transaction_timeout (17
 // and later), at the cost of the connection — the server ends the session.
-// The same limits as a job body (TaskScheduler, T1104). Never '0': that is
+// The same limits as a job body (TaskScheduler). Never '0': that is
 // "no limit".
 std::string ReportServer::body_limits() const
 {
